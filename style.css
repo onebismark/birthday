@@ -1,0 +1,142 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #120d1f;
+  --card: rgba(255, 255, 255, 0.06);
+  --gold: #f5c25b;
+  --pink: #ff6b9a;
+  --text: #f6f1ff;
+  --muted: #b9aed6;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+  font-family: "Inter", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 107, 154, 0.25), transparent 45%),
+    radial-gradient(circle at 80% 90%, rgba(245, 194, 91, 0.2), transparent 45%),
+    var(--bg);
+  overflow-x: hidden;
+}
+
+#confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  padding: 2.5rem 1.75rem;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+}
+
+.photo-ring {
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 1.5rem;
+  padding: 5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold), var(--pink), var(--gold));
+  animation: spin 8s linear infinite;
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 4px solid var(--bg);
+  background: var(--bg);
+  animation: spin 8s linear infinite reverse; /* keeps the photo upright */
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.75rem;
+}
+
+h1 {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 8vw, 3.2rem);
+  line-height: 1.05;
+}
+
+h1 span {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-weight: 600;
+  font-size: 0.55em;
+  color: var(--muted);
+}
+
+h1 em {
+  font-style: normal;
+  color: var(--pink);
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin: 2rem 0 1.5rem;
+}
+
+.countdown div {
+  padding: 0.9rem 0.25rem;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+}
+
+.countdown strong {
+  display: block;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(1.5rem, 6vw, 2.1rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown span {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+footer {
+  position: relative;
+  z-index: 1;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Birthday mode */
+body.party .countdown { display: none; }
+body.party h1 span { color: var(--gold); }

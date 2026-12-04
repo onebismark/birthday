@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lord Bismark's Birthday 🎉</title>
+  <meta name="description" content="Countdown to Lord Bismark's birthday — 1st January." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <main class="card">
+    <!--
+      TO CHANGE YOUR PHOTO:
+      Put your picture in the "images" folder and name it "me.jpg".
+      (Or change the src below to your file's name, e.g. images/me.png)
+      Until then, a placeholder is shown.
+    -->
+    <div class="photo-ring">
+      <img
+        class="photo"
+        src="images/me.jpg"
+        alt="Lord Bismark"
+        onerror="this.onerror=null; this.src='images/placeholder.svg';"
+      />
+    </div>
+
+    <p class="eyebrow" id="eyebrow">Save the date · 1st January</p>
+    <h1 id="headline">Lord Bismark<br /><span>is turning <em id="age">20</em></span></h1>
+
+    <div class="countdown" id="countdown">
+      <div><strong id="d">0</strong><span>days</span></div>
+      <div><strong id="h">0</strong><span>hours</span></div>
+      <div><strong id="m">0</strong><span>minutes</span></div>
+      <div><strong id="s">0</strong><span>seconds</span></div>
+    </div>
+
+    <p class="note" id="note">Counting down to a brand new year — and a brand new age.</p>
+  </main>
+
+  <footer>Born 1st January 2007 · Made with love</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
