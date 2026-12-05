@@ -1,21 +1,19 @@
-# Lord Bismark's Birthday 🎉
+# Lord Bismark · Birthday
 
-A simple one-page site counting down to my birthday on **1st January** (born 2007).
+A one-page site counting down to my birthday on **1st January**.
 
-- Live countdown to the next 1st January, with my age worked out automatically
-- On the day itself, the countdown switches to a "Happy Birthday" message with confetti
-- No build step — just plain HTML, CSS and JavaScript
+- Live countdown to the next 1st January, every year
+- On the day, it switches to a "Happy birthday" message with confetti
+- "Add to calendar" downloads a yearly reminder; "Share" sends the link
+- Hidden from search engines (noindex meta tags + `X-Robots-Tag` header)
+- Plain HTML, CSS and JavaScript — no build step
 
 ## Changing my photo
 
-1. Add your picture to the `images` folder.
-2. Name it **`me.jpg`**.
+Replace `images/me.webp` with a new picture using the same name.
+Using a different name or format? Change the `src` of the `<img>` in `index.html` to match.
+Portrait photos work best (the frame is 4:5).
 
-That's it — the site shows `images/me.jpg` and falls back to a placeholder if it isn't there.
-Using a different name or format (like `me.png`)? Change the `src` of the `<img>` in `index.html` to match.
+## Deploying
 
-Square photos look best, since the picture is shown in a circle.
-
-## Running it
-
-Open `index.html` in a browser, or deploy the folder as-is to Vercel, Netlify or GitHub Pages.
+Deploy the folder as-is to Vercel (uses `vercel.json`) or Netlify (uses `_headers`).
