@@ -29,10 +29,12 @@
   <meta name="theme-color" content="#0f0d13" />
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>" />
+  <!-- Load the important things first, all at once -->
+  <link rel="preconnect" href="https://lordbismark.me" crossorigin />
   <link rel="preload" href="/birthday/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/birthday/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/birthday/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/birthday/style.css" />
-
-  <script src="/birthday/config.js"></script>
   <!-- Hold the page back for a moment while its content loads from the dashboard -->
   <script>document.documentElement.classList.add("booting");</script>
 </head>
@@ -57,7 +59,7 @@
       <figure class="portrait reveal">
         <div class="arch">
           <div class="frame">
-            <img id="photo" src="/birthday/images/me.webp" alt="Lord Bismark" />
+            <img id="photo" src="/birthday/images/me-800.webp" srcset="/birthday/images/me-480.webp 480w, /birthday/images/me-800.webp 800w" sizes="(max-width: 820px) 300px, 400px" width="800" height="1005" fetchpriority="high" decoding="async" alt="Lord Bismark" />
           </div>
         </div>
         <figcaption>
@@ -154,8 +156,9 @@
     <p id="lbCaption"></p>
   </div>
 
-  <audio id="song" preload="metadata" loop></audio>
+  <audio id="song" preload="none" loop></audio>
 
+  <script src="/birthday/config.js"></script>
   <script src="/birthday/script.js"></script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Content comes from the dashboard (ctrl.lordbismark.me/birthday) through window.BIRTHDAY_API.
 // If it can't be reached, the page still works with the text and photo built into index.html.
 const API = window.BIRTHDAY_API || "";
+const IMAGES = window.BIRTHDAY_IMAGES || "";
+const CACHE_KEY = "bday-content";
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, "0");
 const DAY_MS = 864e5;
@@ -28,6 +30,8 @@ let C = {
 let MONTH = 0, DAY = 1;
 let party = false;
 let defaultEyebrow = $("eyebrow").textContent;
+let appliedPhoto = "";
+let galleryKey = "";
 
 const fullName = () => `${C.nameFirst} ${C.nameAccent}`.trim();
 const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
@@ -36,6 +40,22 @@ const isBirthday = (now) => PREVIEW || (now.getMonth() === MONTH && now.getDate(
 function nextBirthday(now) {
   const t = new Date(now.getFullYear(), MONTH, DAY);
   return now < t ? t : new Date(now.getFullYear() + 1, MONTH, DAY);
+}
+
+/* ================= Fast images ================= */
+// Dashboard photos are full-size uploads; ask lordbismark.me for a copy at the size it's shown.
+const SIZES = [320, 480, 640, 828, 1080, 1600, 2048];
+const resized = (url, w) => (IMAGES && /^https:\/\/[^/]+\.supabase\.co\//.test(url) ? `${IMAGES}?url=${encodeURIComponent(url)}&w=${w}&q=72` : url);
+function setImage(img, url, widths, sizes) {
+  const usable = IMAGES && resized(url, widths[0]) !== url;
+  img.onerror = () => { img.onerror = null; img.removeAttribute("srcset"); img.src = url; }; // resizer unavailable: use the original
+  if (usable) {
+    img.sizes = sizes;
+    img.srcset = widths.map((w) => `${resized(url, w)} ${w}w`).join(", ");
+  } else {
+    img.removeAttribute("srcset");
+  }
+  img.src = usable ? resized(url, widths[widths.length - 1]) : url;
 }
 
 /* ================= Loading from the dashboard ================= */
@@ -48,24 +68,37 @@ async function fetchSite(pass) {
 
 function reveal() {
   document.documentElement.classList.remove("booting");
+  // "bday-shown" in the browser's performance timeline = when the page appeared
+  if (performance.mark && !performance.getEntriesByName("bday-shown").length) performance.mark("bday-shown");
+}
+
+function cached() {
+  try { return JSON.parse(store.get(CACHE_KEY) || "null"); } catch (_) { return null; }
 }
 
 async function boot() {
   if (!API) { start(); return; }
-  // Don't keep anyone waiting if the dashboard is slow
-  const slow = setTimeout(reveal, 4000);
+  // Been here before? Show the last content straight away, then refresh it quietly.
+  const last = cached();
+  if (last && last.content) { apply(last.content, last.wishes); start(); }
+  // First visit: wait for the content, but never more than a moment.
+  const slow = last ? null : setTimeout(start, 1200);
   try {
     const { data } = await fetchSite(store.get("bday-pass"));
     clearTimeout(slow);
     if (data.locked && !data.content) {
       store.del("bday-pass");
+      store.del(CACHE_KEY);
       showLock();
       reveal();
       return;
     }
-    if (data.content) apply(data.content, data.wishes);
+    if (data.content) {
+      store.set(CACHE_KEY, JSON.stringify(data));
+      apply(data.content, data.wishes);
+    }
   } catch (_) {
-    /* offline or blocked: carry on with the built-in content */
+    /* offline or blocked: carry on with what's on screen */
   }
   clearTimeout(slow);
   start();
@@ -82,7 +115,10 @@ function apply(c, wishes) {
   DAY = Math.min(31, Math.max(1, parseInt(C.day, 10) || 1));
 
   // Hero
-  if (C.photo) $("photo").src = C.photo;
+  if (C.photo && C.photo !== appliedPhoto) {
+    appliedPhoto = C.photo;
+    setImage($("photo"), C.photo, [480, 828, 1080], "(max-width: 820px) 300px, 400px");
+  }
   $("photo").alt = fullName();
   setText("eyebrow", C.eyebrow);
   defaultEyebrow = $("eyebrow").textContent;
@@ -103,8 +139,8 @@ function apply(c, wishes) {
   setText("galleryAccent", g.titleAccent);
   buildGallery(g.show === false ? [] : (g.photos || []).filter((p) => p && p.image));
 
-  // Song
-  if (C.song) song.src = C.song;
+  // Song: only fetched on the day (see startParty)
+  if (party) loadSong();
 
   // Wishes
   const w = C.wishes || {};
@@ -135,6 +171,7 @@ $("lockForm").addEventListener("submit", async (e) => {
     const { status, data } = await fetchSite(word);
     if (data.content) {
       store.set("bday-pass", word);
+      store.set(CACHE_KEY, JSON.stringify(data));
       document.documentElement.classList.remove("locked");
       apply(data.content, data.wishes);
       start();
@@ -183,6 +220,7 @@ function startParty() {
   $("pre").textContent = C.partyPreTitle;
   $("lede").textContent = C.partyLede;
   $("music").hidden = !songReady;
+  loadSong();
   confetti();
   // Opened before midnight? Fetch again so the wishes appear.
   if (!PREVIEW && API && C.wishes.enabled) {
@@ -204,6 +242,11 @@ function start() {
 /* ================= Music (on the day only) ================= */
 const song = $("song");
 let songReady = false;
+function loadSong() {
+  if (!C.song || song.getAttribute("src") === C.song) return;
+  song.preload = "metadata";
+  song.src = C.song;
+}
 song.addEventListener("loadedmetadata", () => {
   songReady = true;
   if (party) $("music").hidden = false;
@@ -271,6 +314,9 @@ function toast(msg) {
 
 /* ================= Gallery ================= */
 function buildGallery(items) {
+  const key = JSON.stringify(items);
+  if (key === galleryKey) return; // unchanged since the last refresh
+  galleryKey = key;
   const grid = $("gallery");
   grid.innerHTML = "";
   $("gallerySection").hidden = !items.length;
@@ -282,21 +328,24 @@ function buildGallery(items) {
     const img = new Image();
     img.alt = item.caption || `A moment with ${fullName()}`;
     img.decoding = "async";
-    img.src = item.image;
-    img.onerror = () => btn.remove();
-    btn.appendChild(img);
+    img.loading = "lazy";
+    img.width = 640;
+    img.height = 800;
+    btn.appendChild(img); // in the page before loading, so "lazy" waits until it's near the screen
+    setImage(img, item.image, [320, 480, 640, 828], "(max-width: 820px) 50vw, 340px");
     if (item.caption) {
       const cap = document.createElement("span");
       cap.className = "cap";
       cap.textContent = item.caption;
       btn.appendChild(cap);
     }
-    btn.addEventListener("click", () => openLightbox(item.image, item.caption));
+    btn.addEventListener("click", () => openLightbox(resized(item.image, 1600), item.caption, item.image));
     grid.appendChild(btn);
   });
 }
 
-function openLightbox(src, caption) {
+function openLightbox(src, caption, original) {
+  $("lbImg").onerror = () => { $("lbImg").onerror = null; $("lbImg").src = original || src; };
   $("lbImg").src = src;
   $("lbImg").alt = caption || "";
   $("lbCaption").textContent = caption || "";
