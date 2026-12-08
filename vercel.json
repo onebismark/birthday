@@ -1,4 +1,8 @@
 {
+  "rewrites": [
+    { "source": "/birthday", "destination": "/" },
+    { "source": "/birthday/:path*", "destination": "/:path*" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
