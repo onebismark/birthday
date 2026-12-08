@@ -15,7 +15,7 @@ Changes are live as soon as you save in the dashboard.
 
 ## How it works
 
-- This repo deploys to its own Vercel project (birthday-ivory-pi-32.vercel.app). lordbismark.me passes `/birthday/…` through to it, so visitors see it at **lordbismark.me/birthday** (set up in the lordbismark.me repo, `integrations/dashboard-host.mjs`). Pushing here updates both addresses.
+- This repo deploys to its own Vercel project (lb-birthday.vercel.app). lordbismark.me passes `/birthday/…` through to it, so visitors see it at **lordbismark.me/birthday** (set up in the lordbismark.me repo, `integrations/dashboard-host.mjs`). Pushing here updates both addresses.
 
 - The site loads its content from `https://lordbismark.me/api/birthday` (set in `config.js`).
 - If that can't be reached, the page still shows, using the text and photo built into `index.html` and `images/me.webp`.
