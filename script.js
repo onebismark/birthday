@@ -1,9 +1,10 @@
-const C = window.BIRTHDAY || {};
-const MONTH = (C.month || 1) - 1;
-const DAY = C.day || 1;
+// Content comes from the dashboard (ctrl.lordbismark.me/birthday) through window.BIRTHDAY_API.
+// If it can't be reached, the page still works with the text and photo built into index.html.
+const API = window.BIRTHDAY_API || "";
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, "0");
 const DAY_MS = 864e5;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 // ?preview=birthday shows the page as it will look on the day
 const PREVIEW = new URLSearchParams(location.search).get("preview") === "birthday";
@@ -11,34 +12,143 @@ const PREVIEW = new URLSearchParams(location.search).get("preview") === "birthda
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (_) {} },
 };
 
-const isBirthday = (now) => PREVIEW || (now.getMonth() === MONTH && now.getDate() === DAY);
+// Current settings (defaults until the dashboard's arrive)
+let C = {
+  month: "1", day: "1",
+  nameFirst: "Lord", nameAccent: "Bismark",
+  partyEyebrow: "Today is the day",
+  partyPreTitle: "Happy birthday,",
+  partyLede: "Happy birthday and happy new year. Here's to the best chapter yet.",
+  song: "",
+  wishes: { enabled: false },
+};
+let MONTH = 0, DAY = 1;
+let party = false;
+let defaultEyebrow = $("eyebrow").textContent;
 
+const fullName = () => `${C.nameFirst} ${C.nameAccent}`.trim();
+const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+
+const isBirthday = (now) => PREVIEW || (now.getMonth() === MONTH && now.getDate() === DAY);
 function nextBirthday(now) {
   const t = new Date(now.getFullYear(), MONTH, DAY);
   return now < t ? t : new Date(now.getFullYear() + 1, MONTH, DAY);
 }
 
-// Days since the most recent birthday (0 on the day itself)
-function daysSinceBirthday(now) {
-  let last = new Date(now.getFullYear(), MONTH, DAY);
-  if (now < last) last = new Date(now.getFullYear() - 1, MONTH, DAY);
-  return Math.floor((now - last) / DAY_MS);
+/* ================= Loading from the dashboard ================= */
+async function fetchSite(pass) {
+  const headers = pass ? { "X-Birthday-Pass": pass } : {};
+  const res = await fetch(API, { headers, cache: "no-store" });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data };
 }
 
-/* ================= Photo ================= */
-if (C.photo) $("photo").src = C.photo;
-$("photo").onerror = function () {
-  this.onerror = null;
-  this.src = "images/placeholder.svg";
-};
+function reveal() {
+  document.documentElement.classList.remove("booting");
+}
+
+async function boot() {
+  if (!API) { start(); return; }
+  // Don't keep anyone waiting if the dashboard is slow
+  const slow = setTimeout(reveal, 4000);
+  try {
+    const { data } = await fetchSite(store.get("bday-pass"));
+    clearTimeout(slow);
+    if (data.locked && !data.content) {
+      store.del("bday-pass");
+      showLock();
+      reveal();
+      return;
+    }
+    if (data.content) apply(data.content, data.wishes);
+  } catch (_) {
+    /* offline or blocked: carry on with the built-in content */
+  }
+  clearTimeout(slow);
+  start();
+}
+
+function setText(id, value) {
+  const el = $(id);
+  if (el && typeof value === "string" && value.trim()) el.textContent = value;
+}
+
+function apply(c, wishes) {
+  C = { ...C, ...c, wishes: { ...C.wishes, ...(c.wishes || {}) } };
+  MONTH = Math.min(12, Math.max(1, parseInt(C.month, 10) || 1)) - 1;
+  DAY = Math.min(31, Math.max(1, parseInt(C.day, 10) || 1));
+
+  // Hero
+  if (C.photo) $("photo").src = C.photo;
+  $("photo").alt = fullName();
+  setText("eyebrow", C.eyebrow);
+  defaultEyebrow = $("eyebrow").textContent;
+  setText("pre", C.preTitle);
+  setText("nameFirst", C.nameFirst);
+  setText("nameAccent", C.nameAccent);
+  setText("lede", C.lede);
+  $("capDay").textContent = pad(DAY);
+  $("capMonth").textContent = MONTHS[MONTH];
+  $("sealedDate").textContent = `${ordinal(DAY)} ${MONTHS[MONTH]}`;
+  setText("footer", C.footer);
+  document.title = `${fullName()} · Birthday`;
+
+  // Gallery
+  const g = C.gallery || {};
+  setText("galleryKicker", g.kicker);
+  setText("galleryTitle", g.title);
+  setText("galleryAccent", g.titleAccent);
+  buildGallery(g.show === false ? [] : (g.photos || []).filter((p) => p && p.image));
+
+  // Song
+  if (C.song) song.src = C.song;
+
+  // Wishes
+  const w = C.wishes || {};
+  setText("wishesKicker", w.kicker);
+  setText("wishesTitle", w.title);
+  setText("wishesAccent", w.titleAccent);
+  setText("wishesSub", w.intro);
+  if (w.enabled) {
+    $("wishesSection").hidden = false;
+    if (wishes && wishes.open) renderWishes(wishes.list || []);
+  }
+}
+
+/* ================= Secret word ================= */
+function showLock() {
+  document.documentElement.classList.add("locked");
+  $("lockInput").focus();
+}
+
+$("lockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const word = $("lockInput").value.trim();
+  if (!word) return;
+  const btn = $("lockForm").querySelector("button");
+  btn.disabled = true;
+  $("lockError").textContent = "";
+  try {
+    const { status, data } = await fetchSite(word);
+    if (data.content) {
+      store.set("bday-pass", word);
+      document.documentElement.classList.remove("locked");
+      apply(data.content, data.wishes);
+      start();
+    } else {
+      $("lockError").textContent = status === 429 ? data.error : "That's not it. Try again.";
+      $("lockInput").select();
+    }
+  } catch (_) {
+    $("lockError").textContent = "Couldn't check that. Check your connection and try again.";
+  }
+  btn.disabled = false;
+});
 
 /* ================= Countdown ================= */
-const DEFAULT_EYEBROW = "You're invited to celebrate";
-let party = false;
-let wishesLoaded = false;
-
 function milestone(diff) {
   const days = Math.floor(diff / DAY_MS);
   if (diff < 60e3) return "Here it comes";
@@ -48,7 +158,7 @@ function milestone(diff) {
   if (days < 7) return `Only ${days + 1} days to go`;
   if (days < 8) return "One week to go";
   if (days < 31) return "Less than a month to go";
-  return DEFAULT_EYEBROW;
+  return defaultEyebrow;
 }
 
 function tick() {
@@ -69,24 +179,35 @@ function tick() {
 function startParty() {
   party = true;
   document.body.classList.add("party");
-  $("eyebrow").textContent = "Today is the day";
-  $("pre").textContent = "Happy birthday,";
-  $("lede").textContent = "Happy birthday and happy new year. Here's to the best chapter yet.";
+  $("eyebrow").textContent = C.partyEyebrow;
+  $("pre").textContent = C.partyPreTitle;
+  $("lede").textContent = C.partyLede;
   $("music").hidden = !songReady;
   confetti();
-  loadWishes(); // reveal the wall if it was sealed when the page opened
+  // Opened before midnight? Fetch again so the wishes appear.
+  if (!PREVIEW && API && C.wishes.enabled) {
+    fetchSite(store.get("bday-pass")).then(({ data }) => {
+      if (data.wishes && data.wishes.open) renderWishes(data.wishes.list || []);
+    }).catch(() => {});
+  }
+}
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  reveal();
+  tick();
+  setInterval(tick, 1000);
 }
 
 /* ================= Music (on the day only) ================= */
 const song = $("song");
 let songReady = false;
-if (C.song) {
-  song.addEventListener("loadedmetadata", () => {
-    songReady = true;
-    if (party) $("music").hidden = false;
-  });
-  song.src = C.song;
-}
+song.addEventListener("loadedmetadata", () => {
+  songReady = true;
+  if (party) $("music").hidden = false;
+});
 $("music").addEventListener("click", async () => {
   if (song.paused) {
     try { await song.play(); } catch (_) { return; }
@@ -112,19 +233,19 @@ $("calendar").addEventListener("click", () => {
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
     `DTSTART;VALUE=DATE:${date}`,
     "RRULE:FREQ=YEARLY",
-    "SUMMARY:Lord Bismark's Birthday 🎂",
+    `SUMMARY:${fullName()}'s Birthday 🎂`,
     `URL:${location.origin}${location.pathname}`,
     "BEGIN:VALARM",
     "TRIGGER:-PT9H",
     "ACTION:DISPLAY",
-    "DESCRIPTION:It's Lord Bismark's birthday tomorrow",
+    `DESCRIPTION:It's ${fullName()}'s birthday tomorrow`,
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-  a.download = "lord-bismark-birthday.ics";
+  a.download = "birthday.ics";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   toast("Calendar invite downloaded");
@@ -133,7 +254,7 @@ $("calendar").addEventListener("click", () => {
 /* ================= Share ================= */
 $("share").addEventListener("click", async () => {
   const url = location.origin + location.pathname;
-  const data = { title: "Lord Bismark · Birthday", text: "1st January — come celebrate!", url };
+  const data = { title: `${fullName()} · Birthday`, text: `${ordinal(DAY)} ${MONTHS[MONTH]} — come celebrate!`, url };
   try {
     if (navigator.share) return await navigator.share(data);
     await navigator.clipboard.writeText(url);
@@ -149,39 +270,31 @@ function toast(msg) {
 }
 
 /* ================= Gallery ================= */
-(function gallery() {
-  const items = (C.gallery || []).filter((g) => g && g.src);
-  if (!items.length) { $("gallerySection").hidden = true; return; }
-
+function buildGallery(items) {
   const grid = $("gallery");
+  grid.innerHTML = "";
+  $("gallerySection").hidden = !items.length;
   items.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.className = "tile";
+    btn.type = "button";
+    btn.setAttribute("aria-label", item.caption ? `View photo: ${item.caption}` : "View photo");
     const img = new Image();
-    img.alt = item.caption || "A moment with Lord Bismark";
+    img.alt = item.caption || `A moment with ${fullName()}`;
     img.decoding = "async";
-
-    const tile = document.createElement("div");
-    tile.className = "tile empty";
-    tile.textContent = "Photo coming soon";
-    grid.appendChild(tile);
-
-    img.onload = () => {
-      const btn = document.createElement("button");
-      btn.className = "tile";
-      btn.type = "button";
-      btn.setAttribute("aria-label", "View photo");
-      btn.appendChild(img);
-      if (item.caption) {
-        const cap = document.createElement("span");
-        cap.className = "cap";
-        cap.textContent = item.caption;
-        btn.appendChild(cap);
-      }
-      btn.addEventListener("click", () => openLightbox(item.src, item.caption));
-      tile.replaceWith(btn);
-    };
-    img.src = item.src;
+    img.src = item.image;
+    img.onerror = () => btn.remove();
+    btn.appendChild(img);
+    if (item.caption) {
+      const cap = document.createElement("span");
+      cap.className = "cap";
+      cap.textContent = item.caption;
+      btn.appendChild(cap);
+    }
+    btn.addEventListener("click", () => openLightbox(item.image, item.caption));
+    grid.appendChild(btn);
   });
-})();
+}
 
 function openLightbox(src, caption) {
   $("lbImg").src = src;
@@ -199,90 +312,52 @@ $("lbClose").addEventListener("click", closeLightbox);
 $("lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox") closeLightbox(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 
-/* ================= Wishes (Supabase) ================= */
-const W = C.wishes || {};
-const WISHES_ON = Boolean(W.supabaseUrl && W.supabaseKey);
-const API = WISHES_ON ? `${W.supabaseUrl.replace(/\/$/, "")}/rest/v1/wishes` : "";
+/* ================= Wishes ================= */
+const form = $("wishForm");
+const note = $("wishNote");
+const msg = form.elements.message;
+msg.addEventListener("input", () => { $("count").textContent = `${msg.value.length} / 280`; });
+if (store.get("bday-wished")) note.textContent = "Your wish is in. Thank you!";
 
-function apiHeaders(extra) {
-  const h = { apikey: W.supabaseKey, "Content-Type": "application/json", ...extra };
-  // Older "anon" keys are JWTs and also go in Authorization; newer publishable keys don't
-  if (!W.supabaseKey.startsWith("sb_")) h.Authorization = `Bearer ${W.supabaseKey}`;
-  return h;
-}
-
-function wallOpen() {
-  if (PREVIEW) return true;
-  return daysSinceBirthday(new Date()) < (W.revealForDays || 30);
-}
-
-if (WISHES_ON) {
-  $("wishesSection").hidden = false;
-  loadWishes();
-
-  const form = $("wishForm");
-  const note = $("wishNote");
-  const msg = form.elements.message;
-  msg.addEventListener("input", () => { $("count").textContent = `${msg.value.length} / 280`; });
-
-  if (store.get("bday-wished")) {
-    note.textContent = "Your wish is in. Thank you!";
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  note.classList.remove("error");
+  const name = form.elements.name.value.trim();
+  const message = msg.value.trim();
+  if (!name || !message) {
+    note.classList.add("error");
+    note.textContent = "Please add your name and a wish.";
+    return;
   }
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    note.classList.remove("error");
-    const name = form.elements.name.value.trim();
-    const message = msg.value.trim();
-    if (form.elements.website.value) return; // bot
-    if (!name || !message) {
-      note.classList.add("error");
-      note.textContent = "Please add your name and a wish.";
-      return;
-    }
-    const btn = $("wishBtn");
-    btn.disabled = true;
-    btn.textContent = "Sending…";
-    try {
-      const res = await fetch(API, {
-        method: "POST",
-        headers: apiHeaders({ Prefer: "return=minimal" }),
-        body: JSON.stringify({ name: name.slice(0, 40), message: message.slice(0, 280) }),
-      });
-      if (!res.ok) throw new Error(res.status);
-      form.reset();
-      $("count").textContent = "0 / 280";
-      store.set("bday-wished", "1");
-      note.textContent = wallOpen()
-        ? "Sent! It'll appear here once it's approved."
-        : "Sent and sealed. It'll be revealed on the 1st of January.";
-    } catch (_) {
-      note.classList.add("error");
-      note.textContent = "That didn't send. Please try again in a moment.";
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Send wish";
-    }
-  });
-}
-
-async function loadWishes() {
-  if (!WISHES_ON || !wallOpen() || wishesLoaded) return;
-  wishesLoaded = true;
-  $("wishesSub").textContent = "The wishes are open. Add yours below.";
+  const btn = $("wishBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending…";
   try {
-    const res = await fetch(
-      `${API}?select=name,message,created_at&approved=eq.true&order=created_at.desc&limit=200`,
-      { headers: apiHeaders() }
-    );
-    if (!res.ok) throw new Error(res.status);
-    renderWishes(await res.json());
-  } catch (_) {
-    /* keep the sealed card if anything goes wrong */
+    const pass = store.get("bday-pass");
+    const res = await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(pass ? { "X-Birthday-Pass": pass } : {}) },
+      body: JSON.stringify({ name, message, website: form.elements.website.value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "");
+    form.reset();
+    $("count").textContent = "0 / 280";
+    store.set("bday-wished", "1");
+    note.textContent = data.open
+      ? "Sent! It'll appear here once it's approved."
+      : `Sent and sealed. It'll be revealed on the ${$("sealedDate").textContent}.`;
+  } catch (err) {
+    note.classList.add("error");
+    note.textContent = err.message || "That didn't send. Please try again in a moment.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send wish";
   }
-}
+});
 
 function renderWishes(list) {
+  $("wishesSub").textContent = "The wishes are open. Add yours below.";
   const wall = $("wall");
   wall.innerHTML = "";
   if (!list.length) {
@@ -308,27 +383,6 @@ function renderWishes(list) {
   wall.appendChild(cards);
 }
 
-/* ================= Secret word ================= */
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-$("lockForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const word = $("lockInput").value.trim().toLowerCase();
-  if (!word) return;
-  const hash = await sha256(word);
-  if (hash === (C.passcode || {}).hash) {
-    store.set("bday-pass", hash);
-    document.documentElement.classList.remove("locked");
-    if (party) confetti();
-  } else {
-    $("lockError").textContent = "That's not it. Try again.";
-    $("lockInput").select();
-  }
-});
-if (document.documentElement.classList.contains("locked")) $("lockInput").focus();
-
 /* ================= Scroll reveal ================= */
 if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
@@ -343,7 +397,6 @@ if ("IntersectionObserver" in window) {
 let confettiRunning = false;
 function confetti() {
   if (confettiRunning || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (document.documentElement.classList.contains("locked")) return;
   confettiRunning = true;
   const canvas = $("confetti");
   const ctx = canvas.getContext("2d");
@@ -378,5 +431,4 @@ function confetti() {
   })();
 }
 
-tick();
-setInterval(tick, 1000);
+boot();

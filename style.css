@@ -472,3 +472,9 @@ body.party .lede { color: var(--ink); margin-bottom: 2.2rem; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal, .in-view { opacity: 1; transform: none; }
 }
+
+/* ---------- Loading from the dashboard ---------- */
+/* The page waits (at most a few seconds) for its content, so nobody sees the old text flash. */
+.page { transition: opacity 0.5s ease; }
+html.booting .page { opacity: 0; }
+html.booting .reveal { animation-play-state: paused; }

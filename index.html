@@ -33,18 +33,11 @@
   <link rel="stylesheet" href="style.css" />
 
   <script src="config.js"></script>
-  <script>
-    // Hide the page straight away if the secret word is on and not yet entered
-    (function () {
-      var p = (window.BIRTHDAY || {}).passcode || {};
-      var ok = false;
-      try { ok = localStorage.getItem("bday-pass") === p.hash; } catch (e) {}
-      if (p.enabled && p.hash && !ok) document.documentElement.classList.add("locked");
-    })();
-  </script>
+  <!-- Hold the page back for a moment while its content loads from the dashboard -->
+  <script>document.documentElement.classList.add("booting");</script>
 </head>
 <body>
-  <!-- Secret word screen (only used if turned on in config.js) -->
+  <!-- Secret word screen (turned on in the dashboard) -->
   <div class="lock" id="lock">
     <form class="lock-card" id="lockForm">
       <p class="eyebrow">Private celebration</p>
@@ -68,9 +61,9 @@
           </div>
         </div>
         <figcaption>
-          <span>01</span>
+          <span id="capDay">01</span>
           <span class="rule"></span>
-          <span>January</span>
+          <span id="capMonth">January</span>
         </figcaption>
       </figure>
 
@@ -79,7 +72,7 @@
 
         <h1 class="reveal">
           <span class="small" id="pre">The birthday of</span>
-          Lord <em>Bismark</em>
+          <span id="nameFirst">Lord</span> <em id="nameAccent">Bismark</em>
         </h1>
 
         <p class="lede reveal" id="lede">
@@ -107,10 +100,10 @@
     </main>
 
     <!-- Gallery -->
-    <section class="section" id="gallerySection">
+    <section class="section" id="gallerySection" hidden>
       <header class="section-head">
-        <p class="eyebrow">Moments</p>
-        <h2>A few <em>favourite</em> frames</h2>
+        <p class="eyebrow" id="galleryKicker">Moments</p>
+        <h2><span id="galleryTitle">A few</span> <em id="galleryAccent">favourite frames</em></h2>
       </header>
       <div class="gallery" id="gallery"></div>
     </section>
@@ -118,10 +111,10 @@
     <!-- Wishes -->
     <section class="section" id="wishesSection" hidden>
       <header class="section-head">
-        <p class="eyebrow">Wishes</p>
-        <h2>Leave a <em>birthday wish</em></h2>
+        <p class="eyebrow" id="wishesKicker">Wishes</p>
+        <h2><span id="wishesTitle">Leave a</span> <em id="wishesAccent">birthday wish</em></h2>
         <p class="section-sub" id="wishesSub">
-          Write something kind. Every wish stays sealed until the 1st of January.
+          Write something kind. Every wish stays sealed until the big day.
         </p>
       </header>
 
@@ -144,14 +137,14 @@
         <div class="wall" id="wall">
           <div class="sealed" id="sealed">
             <div class="envelope" aria-hidden="true"></div>
-            <p>Sealed until <strong>1st January</strong></p>
+            <p>Sealed until <strong id="sealedDate">1st January</strong></p>
             <span>Wishes appear here on the day.</span>
           </div>
         </div>
       </div>
     </section>
 
-    <footer>Made with love for Lord Bismark</footer>
+    <footer id="footer">Made with love for Lord Bismark</footer>
   </div>
 
   <!-- Photo viewer -->
