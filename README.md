@@ -1,6 +1,6 @@
 # Lord Bismark · Birthday
 
-A one-page birthday site, run entirely from the dashboard at **[ctrl.lordbismark.me/birthday](https://ctrl.lordbismark.me/birthday)**.
+A one-page birthday site at **[lordbismark.me/birthday](https://lordbismark.me/birthday)**, run entirely from the dashboard at **[ctrl.lordbismark.me/birthday](https://ctrl.lordbismark.me/birthday)**.
 No code changes are needed to update it.
 
 ## What the dashboard controls
@@ -14,6 +14,8 @@ No code changes are needed to update it.
 Changes are live as soon as you save in the dashboard.
 
 ## How it works
+
+- This repo deploys to its own Vercel project (birthday-ivory-pi-32.vercel.app). lordbismark.me passes `/birthday/…` through to it, so visitors see it at **lordbismark.me/birthday** (set up in the lordbismark.me repo, `integrations/dashboard-host.mjs`). Pushing here updates both addresses.
 
 - The site loads its content from `https://lordbismark.me/api/birthday` (set in `config.js`).
 - If that can't be reached, the page still shows, using the text and photo built into `index.html` and `images/me.webp`.
@@ -32,12 +34,8 @@ Changes are live as soon as you save in the dashboard.
 - An `X-Robots-Tag` header on every file, set by `vercel.json` (Vercel) and `_headers` (Netlify)
 - `robots.txt` blocks AI crawlers but leaves search engines allowed, so they can read the `noindex` tags
 
-GitHub Pages can't send that header, so share the Vercel link.
+GitHub Pages can't send that header, so share lordbismark.me/birthday.
 
-## Custom domain
+## Changing the address
 
-To use something like `birthday.lordbismark.me`:
-
-1. Vercel → the **birthday** project → **Settings → Domains** → add `birthday.lordbismark.me`.
-2. At your DNS provider, add a **CNAME** record: name `birthday`, value `cname.vercel-dns.com`.
-3. Update the `og.jpg` links in `index.html`, and set `PUBLIC_BIRTHDAY_URL` in the lordbismark.me Vercel project, so the dashboard's "View site" links point to the new address.
+It lives at lordbismark.me/birthday. If you ever move it, update the two `og.jpg` links near the top of `index.html`, and `PUBLIC_BIRTHDAY_URL` in the lordbismark.me Vercel project (for the dashboard's "View site" links).
