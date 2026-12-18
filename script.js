@@ -383,11 +383,12 @@ form.addEventListener("submit", async (e) => {
   btn.textContent = "Sending…";
   try {
     const pass = store.get("bday-pass");
-    const res = await fetch(API, {
+    const send = fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(pass ? { "X-Birthday-Pass": pass } : {}) },
       body: JSON.stringify({ name, message, website: form.elements.website.value }),
     });
+    const res = await (window.LoadBar ? window.LoadBar.track(send) : send);
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error(data.error || "");
     form.reset();
