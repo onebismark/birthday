@@ -21,6 +21,7 @@ Changes are live as soon as you save in the dashboard.
 - If that can't be reached, the page still shows, using the text and photo built into `index.html` and `images/me.webp`.
 - Add `?preview=birthday` to the link (for example `lordbismark.me/birthday?preview=birthday`) to see the page as it looks on the day.
 - At midnight the countdown turns into "Happy birthday" with confetti, even if the page is already open.
+- On a return visit the page shows the content saved on the device straight away, then updates quietly. A first visit waits at most 1.2 seconds for content. Dashboard photos are resized by lordbismark.me to the size they're shown at. A thin loading bar shows while a link opens or a wish is being sent.
 
 ## Built into this repo
 
