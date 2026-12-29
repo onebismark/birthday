@@ -19,7 +19,7 @@ Changes are live as soon as you save in the dashboard.
 
 - The site loads its content from `https://lordbismark.me/api/birthday` (set in `config.js`).
 - If that can't be reached, the page still shows, using the text and photo built into `index.html` and `images/me.webp`.
-- Add `?preview=birthday` to the link to see the page as it looks on the day.
+- Add `?preview=birthday` to the link (for example `lordbismark.me/birthday?preview=birthday`) to see the page as it looks on the day.
 - At midnight the countdown turns into "Happy birthday" with confetti, even if the page is already open.
 
 ## Built into this repo
